@@ -189,7 +189,12 @@ select.btn{padding-right:8px}
   letter-spacing:0;text-transform:none;color:var(--ink);margin:0;
 }
 .flags input{accent-color:var(--accent);margin:0}
-.flags input:checked + span{color:var(--signal)}
+.flags input:checked + span{color:#7C3A1E}
+.flags label:has(input:checked){background:var(--signal-soft);border-color:#C98F6E}
+.flaghint{
+  font-size:12px;font-weight:600;color:var(--signal);
+  min-height:17px;margin:-8px 0 14px;
+}
 .quickadd{display:flex;gap:7px;margin-bottom:14px}
 .quickadd input{flex:1;padding:10px 12px;background:var(--card);border:1px solid var(--rule);border-radius:var(--r)}
 
@@ -663,10 +668,19 @@ function binDetail(id){
       '<div class="field"><label>Category for what you add</label><select id="q-cat">'+catOptions(b.lastCat)+'</select></div>'+
       '<div class="field"><label>Packed on</label><input id="q-date" type="date" value="'+esc(b.packedAt||today())+'"></div>'+
     '</div>'+
+    '<div class="field" style="margin-bottom:9px">'+
+      '<label>Item</label>'+
+      '<input id="q-name" placeholder="Type it, then tab or press enter" autocomplete="off">'+
+    '</div>'+
     '<div class="quickadd">'+
-      '<input id="q-name" placeholder="One item, then enter" autocomplete="off">'+
+      '<div class="flags" id="q-flags">'+
+        Object.keys(FLAGS).map(function(k){
+          return '<label><input type="checkbox" data-qflag="'+k+'"><span>'+FLAGS[k]+'</span></label>';
+        }).join("")+
+      '</div>'+
       '<button class="btn primary" id="q-add">Add</button>'+
     '</div>'+
+    '<div class="flaghint" id="q-flaghint"></div>'+
     '<div style="margin:-6px 0 16px"><button class="btn sm" id="q-toggle">Paste a whole list instead</button></div>'+
     '<div id="bulkbox" hidden>'+
       '<div class="field">'+
@@ -675,7 +689,7 @@ function binDetail(id){
       '</div>'+
       '<div class="toolbar" style="margin-bottom:16px">'+
         '<button class="btn primary" id="q-bulkadd">Add all of them</button>'+
-        '<span class="count">Dashes and “x4” quantities are understood.</span>'+
+        '<span class="count">Dashes and “x4” quantities are understood. The category, date and flags above apply to all of them.</span>'+
       '</div>'+
     '</div>'+
     (b.location||b.notes ? '<div class="note">'+
@@ -692,10 +706,26 @@ function binDetail(id){
 
   function currentDate(){ return document.getElementById("q-date").value || today(); }
   function currentCat(){ return document.getElementById("q-cat").value; }
+  function currentFlags(){
+    var out = {};
+    sheet.querySelectorAll("[data-qflag]").forEach(function(el){
+      if(el.checked) out[el.getAttribute("data-qflag")] = true;
+    });
+    return out;
+  }
+  function flagHint(){
+    var on = Object.keys(currentFlags());
+    document.getElementById("q-flaghint").textContent = on.length
+      ? "Everything you add is being marked " + on.map(function(k){ return FLAGS[k].toLowerCase(); }).join(" and ")
+      : "";
+  }
+  sheet.querySelectorAll("[data-qflag]").forEach(function(el){
+    el.addEventListener("change", flagHint);
+  });
 
   function addOne(name, qty){
     db.items.push({id:uid(), name:name, qty:qty||1, categoryId:currentCat(), binId:id,
-                   notes:"", flags:{}, status:"stored",
+                   notes:"", flags:currentFlags(), status:"stored",
                    packedAt:currentDate(), createdAt:new Date().toISOString()});
   }
 
