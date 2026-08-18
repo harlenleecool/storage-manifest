@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E6E7E1">
+<title>Manifest — storage inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E6E7E1;
+  --card:#F7F7F4;
+  --card-2:#EFEFEA;
+  --ink:#1C1F1E;
+  --muted:#6E7370;
+  --rule:#C9CBC3;
+  --accent:#1F4D46;
+  --accent-soft:#D9E2DE;
+  --signal:#A8522F;
+  --signal-soft:#F0DED5;
+  --tape:#D8D3C2;
+  --r:3px;
+  --sp:clamp(14px,3.5vw,22px);
+  --shadow:0 1px 0 rgba(28,31,30,.06), 0 6px 18px -12px rgba(28,31,30,.4);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-variation-settings:"wdth" 100;
+  font-size:15px; line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:96px;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:"Space Mono",ui-monospace,monospace}
+.eyebrow{
+  font-size:10.5px; letter-spacing:.16em; text-transform:uppercase;
+  font-weight:700; color:var(--muted); font-variation-settings:"wdth" 112;
+}
+
+/* ---------- header ---------- */
+header{
+  position:sticky; top:0; z-index:40;
+  background:var(--paper);
+  border-bottom:1px solid var(--rule);
+  padding:calc(var(--sp) * .7) var(--sp) 0;
+}
+.brandrow{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap}
+.brand{
+  font-variation-settings:"wdth" 120; font-weight:800;
+  font-size:clamp(19px,4.6vw,25px); letter-spacing:.02em; text-transform:uppercase; margin:0;
+}
+.brand span{color:var(--accent)}
+.brandmeta{font-size:11.5px;color:var(--muted);margin-left:auto;text-align:right;line-height:1.3}
+.searchwrap{position:relative;margin:12px 0 10px}
+#search{
+  width:100%; padding:11px 38px 11px 13px;
+  background:var(--card); border:1px solid var(--rule); border-radius:var(--r);
+}
+#search:focus{outline:2px solid var(--accent); outline-offset:1px}
+.searchwrap::after{content:"⌕";position:absolute;right:13px;top:50%;transform:translateY(-52%);color:var(--muted);font-size:19px;pointer-events:none}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{
+  background:none;border:0;border-bottom:2px solid transparent;
+  padding:9px 13px 10px; white-space:nowrap;
+  font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;
+  font-variation-settings:"wdth" 110; color:var(--muted);
+}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+
+main{padding:var(--sp);max-width:1180px;margin:0 auto}
+.view{display:none}
+.view.on{display:block}
+
+/* ---------- toolbar ---------- */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.btn{
+  background:var(--card);border:1px solid var(--rule);border-radius:var(--r);
+  padding:8px 13px;font-size:12.5px;font-weight:600;
+}
+.btn:hover{background:#fff;border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#F4F6F5}
+.btn.primary:hover{background:#173B36}
+.btn.danger{color:var(--signal);border-color:var(--signal-soft)}
+.btn.danger:hover{background:var(--signal-soft);border-color:var(--signal)}
+.btn.sm{padding:5px 9px;font-size:11.5px}
+select.btn{padding-right:8px}
+.spacer{flex:1 1 auto}
+.count{font-size:12px;color:var(--muted)}
+
+/* ---------- bin grid ---------- */
+.bingrid{display:grid;gap:13px;grid-template-columns:repeat(auto-fill,minmax(232px,1fr))}
+.bin{
+  background:var(--card);border:1px solid var(--rule);border-radius:var(--r);
+  text-align:left;padding:0;overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:var(--shadow); transition:transform .12s ease, border-color .12s ease;
+}
+.bin:hover{transform:translateY(-2px);border-color:var(--muted)}
+.bin .tape{
+  background:var(--tape);border-bottom:1px solid var(--rule);
+  padding:7px 12px;display:flex;align-items:center;gap:9px;
+}
+.bin .num{font-family:"Space Mono",monospace;font-weight:700;font-size:21px;letter-spacing:-.02em}
+.bin .loc{font-size:10.5px;color:#5A5F5A;margin-left:auto;letter-spacing:.05em;text-transform:uppercase;text-align:right}
+.bin .body{padding:11px 12px 12px;flex:1;display:flex;flex-direction:column;gap:8px}
+.bin h3{margin:0;font-size:15.5px;font-weight:700;font-variation-settings:"wdth" 108;line-height:1.25}
+.bin .empty{color:var(--muted);font-style:italic;font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{
+  font-size:10.5px;padding:2px 7px;border-radius:20px;
+  background:var(--accent-soft);color:#1B3B36;font-weight:600;white-space:nowrap;
+}
+.chip.flag{background:var(--signal-soft);color:#7C3A1E}
+.binfoot{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:4px}
+.gauge{flex:1;height:7px;background:var(--card-2);border:1px solid var(--rule);border-radius:2px;overflow:hidden;position:relative}
+.gauge i{display:block;height:100%;background:var(--accent);opacity:.75}
+.gauge::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 24.5%,var(--rule) 24.5% 25%)}
+.binfoot .n{font-family:"Space Mono",monospace;font-size:11px;color:var(--muted);white-space:nowrap}
+.sealed{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+
+/* ---------- item rows ---------- */
+.rows{border-top:1px solid var(--rule)}
+.row{
+  display:flex;align-items:center;gap:11px;padding:11px 2px;
+  border-bottom:1px solid var(--rule);
+}
+.row .grow{flex:1;min-width:0}
+.row .name{font-weight:600;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.row .sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.row .qty{font-family:"Space Mono",monospace;font-size:12px;color:var(--muted);min-width:26px}
+.row .acts{display:flex;gap:5px;flex-shrink:0}
+.row.removed .name{text-decoration:line-through;color:var(--muted)}
+.binref{
+  font-family:"Space Mono",monospace;font-size:11px;font-weight:700;
+  background:var(--card-2);border:1px solid var(--rule);border-radius:2px;padding:1px 5px;
+}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+.empty-state{
+  border:1px dashed var(--rule);border-radius:var(--r);
+  padding:38px 22px;text-align:center;color:var(--muted);background:var(--card);
+}
+.empty-state p{margin:0 0 14px}
+
+/* ---------- sheet / modal ---------- */
+.scrim{
+  position:fixed;inset:0;background:rgba(20,24,22,.42);z-index:60;
+  display:none;align-items:flex-end;justify-content:center;
+}
+.scrim.on{display:flex}
+.sheet{
+  background:var(--paper);width:100%;max-width:660px;max-height:92vh;
+  border-radius:10px 10px 0 0;display:flex;flex-direction:column;
+  border:1px solid var(--rule);border-bottom:0;
+  animation:up .18s ease;
+}
+@keyframes up{from{transform:translateY(16px);opacity:.6}}
+.sheet header{position:static;border-bottom:1px solid var(--rule);padding:14px var(--sp);display:flex;align-items:flex-start;gap:12px}
+.sheet header h2{margin:0;font-size:18px;font-variation-settings:"wdth" 112;font-weight:700}
+.sheet .content{padding:var(--sp);overflow:auto;flex:1}
+.sheet .foot{padding:12px var(--sp);border-top:1px solid var(--rule);display:flex;gap:8px;flex-wrap:wrap;background:var(--card)}
+.x{background:none;border:0;font-size:23px;line-height:1;color:var(--muted);margin-left:auto;padding:0 4px}
+@media(min-width:700px){
+  .scrim{align-items:center}
+  .sheet{border-radius:6px;border-bottom:1px solid var(--rule)}
+}
+
+/* ---------- forms ---------- */
+.field{margin-bottom:13px}
+.field label{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--muted);margin-bottom:5px}
+.field input,.field select,.field textarea{
+  width:100%;padding:9px 11px;background:var(--card);
+  border:1px solid var(--rule);border-radius:var(--r);
+}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.field textarea{min-height:64px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.flags{display:flex;flex-wrap:wrap;gap:6px}
+.flags label{
+  display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+  background:var(--card);border:1px solid var(--rule);border-radius:20px;padding:6px 11px;cursor:pointer;
+  letter-spacing:0;text-transform:none;color:var(--ink);margin:0;
+}
+.flags input{accent-color:var(--accent);margin:0}
+.flags input:checked + span{color:var(--signal)}
+.quickadd{display:flex;gap:7px;margin-bottom:14px}
+.quickadd input{flex:1;padding:10px 12px;background:var(--card);border:1px solid var(--rule);border-radius:var(--r)}
+
+/* ---------- misc ---------- */
+.stats{display:grid;gap:11px;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--rule);border-radius:var(--r);padding:13px}
+.stat b{display:block;font-family:"Space Mono",monospace;font-size:26px;font-weight:700;line-height:1.1}
+.catrow{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--rule)}
+.catrow .grow{flex:1}
+.bar{height:6px;background:var(--accent);opacity:.7;border-radius:2px;min-width:2px}
+.logline{padding:9px 0;border-bottom:1px solid var(--rule);font-size:13px;display:flex;gap:11px}
+.logline time{font-family:"Space Mono",monospace;font-size:11px;color:var(--muted);white-space:nowrap;flex-shrink:0;width:96px}
+.note{background:var(--card);border:1px solid var(--rule);border-left:3px solid var(--accent);padding:13px 15px;border-radius:var(--r);font-size:13.5px;margin-bottom:16px}
+.note strong{font-variation-settings:"wdth" 108}
+.pill{
+  font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;
+  padding:3px 9px;border-radius:20px;background:var(--card-2);color:var(--muted);
+  border:1px solid var(--rule);white-space:nowrap;
+}
+.pill.ok{background:var(--accent-soft);color:#1B3B36;border-color:#B8CCC6}
+.pill.dirty{background:#F3EBD8;color:#7A5C1E;border-color:#DFCFA8}
+.pill.err,.pill.conflict{background:var(--signal-soft);color:#7C3A1E;border-color:#DFC0AE}
+.pill.busy{background:var(--card-2);color:var(--ink)}
+.sync{background:var(--card);border:1px solid var(--rule);border-radius:var(--r);padding:var(--sp);margin-bottom:18px}
+.syncrow{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.syncmsg{font-size:12px;color:var(--muted);margin-left:auto;text-align:right}
+/* ---------- lock ---------- */
+#gate{
+  position:fixed;inset:0;z-index:200;background:var(--paper);
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:var(--sp);text-align:center;
+}
+#gate.on{display:flex}
+body.locked{overflow:hidden}
+#gate .brand{font-size:clamp(26px,7vw,40px);margin:0 0 6px}
+#gate p{color:var(--muted);font-size:13px;margin:0 0 26px;max-width:34ch;line-height:1.5}
+#gatebox{display:flex;gap:8px;width:100%;max-width:340px}
+#gatepw{
+  flex:1;padding:12px 14px;background:var(--card);
+  border:1px solid var(--rule);border-radius:var(--r);text-align:center;letter-spacing:.3em;
+}
+#gatepw:focus{outline:2px solid var(--accent);outline-offset:1px}
+#gate.wrong #gatebox{animation:shake .3s}
+@keyframes shake{
+  20%{transform:translateX(-7px)} 40%{transform:translateX(7px)}
+  60%{transform:translateX(-4px)} 80%{transform:translateX(4px)}
+}
+#gatemsg{color:var(--signal);font-size:12px;font-weight:600;height:18px;margin-top:12px}
+
+#toast{
+  position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);
+  background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:20px;
+  font-size:13px;font-weight:600;z-index:90;transition:transform .22s ease;max-width:90vw;text-align:center;
+}
+#toast.on{transform:translate(-50%,0)}
+.fab{
+  position:fixed;right:var(--sp);bottom:calc(var(--sp) + env(safe-area-inset-bottom));
+  background:var(--accent);color:#F4F6F5;border:0;border-radius:26px;
+  padding:14px 22px;font-weight:700;font-size:14px;z-index:50;
+  box-shadow:0 8px 22px -8px rgba(31,77,70,.75);
+}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- print labels ---------- */
+#printsheet{display:none}
+@media print{
+  body{background:#fff;padding:0}
+  header,main,.fab,#toast,.scrim{display:none!important}
+  #printsheet{display:block!important}
+  .label{
+    page-break-inside:avoid;break-inside:avoid;
+    height:4.9in;border:2px solid #000;padding:.3in;margin:0 0 .2in;
+    display:flex;flex-direction:column;
+  }
+  .label .lh{display:flex;align-items:baseline;gap:.2in;border-bottom:3px solid #000;padding-bottom:.08in}
+  .label .lnum{font-family:"Space Mono",monospace;font-size:76pt;font-weight:700;line-height:.9}
+  .label .lname{font-size:19pt;font-weight:800;text-transform:uppercase;line-height:1.05}
+  .label .lloc{margin-left:auto;font-size:9pt;text-align:right;text-transform:uppercase;letter-spacing:.08em}
+  .label .lcats{margin:.12in 0;font-size:10pt;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .label ul{margin:0;padding:0;list-style:none;columns:2;column-gap:.3in;font-size:10.5pt;line-height:1.5;flex:1;overflow:hidden}
+  .label li{break-inside:avoid}
+  .label .lfoot{border-top:1px solid #000;padding-top:.06in;font-size:8pt;display:flex;justify-content:space-between}
+}
+</style>
+</head>
+<body class="locked">
+
+<div id="gate" class="on">
+  <h1 class="brand">Mani<span>fest</span></h1>
+  <p>Everything that went into storage. Enter the password to open it.</p>
+  <div id="gatebox">
+    <input id="gatepw" type="password" placeholder="••••••" autocomplete="current-password" autofocus>
+    <button class="btn primary" id="gatego">Open</button>
+  </div>
+  <div id="gatemsg"></div>
+</div>
+
+<header>
+  <div class="brandrow">
+    <h1 class="brand">Mani<span>fest</span></h1>
+    <div class="brandmeta">
+      <div id="saveline">—</div>
+      <button class="pill" id="syncpill" style="margin-top:3px">Local only</button>
+    </div>
+  </div>
+  <div class="searchwrap">
+    <input id="search" type="search" placeholder="Search everything — “cast iron”, “winter coat”…" autocomplete="off">
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-view="bins" aria-selected="true">Bins</button>
+    <button role="tab" data-view="items" aria-selected="false">All items</button>
+    <button role="tab" data-view="cats" aria-selected="false">Categories</button>
+    <button role="tab" data-view="log" aria-selected="false">History</button>
+    <button role="tab" data-view="data" aria-selected="false">Sync &amp; backup</button>
+  </nav>
+</header>
+
+<main>
+  <section class="view on" id="view-bins">
+    <div class="toolbar">
+      <button class="btn primary" id="newbin">+ New bin</button>
+      <button class="btn" id="printall">Print all labels</button>
+      <span class="spacer"></span>
+      <span class="count" id="bincount"></span>
+    </div>
+    <div class="bingrid" id="bingrid"></div>
+  </section>
+
+  <section class="view" id="view-items">
+    <div class="toolbar">
+      <select class="btn" id="f-cat"><option value="">All categories</option></select>
+      <select class="btn" id="f-bin"><option value="">All bins</option></select>
+      <select class="btn" id="f-flag">
+        <option value="">All items</option>
+        <option value="fragile">Fragile</option>
+        <option value="heavy">Heavy</option>
+        <option value="climate">Climate-sensitive</option>
+        <option value="soon">Need soon</option>
+      </select>
+      <select class="btn" id="f-status">
+        <option value="stored">In storage</option>
+        <option value="removed">Taken out</option>
+        <option value="all">Everything</option>
+      </select>
+      <select class="btn" id="f-sort">
+        <option value="name">A–Z</option>
+        <option value="packed">Newest packed</option>
+        <option value="packedold">Oldest packed</option>
+        <option value="bin">By bin</option>
+      </select>
+      <span class="spacer"></span>
+      <span class="count" id="itemcount"></span>
+    </div>
+    <div class="rows" id="itemrows"></div>
+  </section>
+
+  <section class="view" id="view-cats">
+    <div class="note">
+      <strong>Flags, not categories.</strong> Fragile, heavy, climate-sensitive and need-soon cut across every
+      category — a fragile thing is still kitchen. Set those on the item instead, then filter by them under All items.
+    </div>
+    <div class="toolbar">
+      <input id="newcat" class="btn" style="flex:1;min-width:170px" placeholder="Add a category…">
+      <button class="btn primary" id="addcat">Add</button>
+    </div>
+    <div id="catlist"></div>
+  </section>
+
+  <section class="view" id="view-log">
+    <div class="toolbar"><span class="count" id="logcount"></span></div>
+    <div id="loglist"></div>
+  </section>
+
+  <section class="view" id="view-data">
+    <div class="stats" id="stats"></div>
+    <div class="sync">
+      <div class="syncrow">
+        <span class="eyebrow">Sync to GitHub</span>
+        <span class="pill" id="syncpill2">Off</span>
+        <span class="syncmsg" id="syncmsg"></span>
+      </div>
+      <p style="margin:0 0 15px;font-size:13.5px;color:var(--muted)">
+        Point this at a file in a repo and every change gets committed there, so the inventory follows you
+        between devices and you can scroll back through the history to undo a bad day.
+        <strong style="color:var(--ink)">Use a private repo</strong> — a public one puts a list of everything
+        you own, and where it's stored, on the open internet.
+      </p>
+      <div class="two">
+        <div class="field"><label>GitHub username</label><input id="s-owner" placeholder="harlenleecool" autocomplete="off" autocapitalize="none"></div>
+        <div class="field"><label>Repository</label><input id="s-repo" placeholder="manifest-data" autocomplete="off" autocapitalize="none"></div>
+      </div>
+      <div class="two">
+        <div class="field"><label>Branch</label><input id="s-branch" placeholder="main" autocomplete="off" autocapitalize="none"></div>
+        <div class="field"><label>File path</label><input id="s-path" placeholder="inventory.json" autocomplete="off" autocapitalize="none"></div>
+      </div>
+      <div class="field">
+        <label>Access token</label>
+        <input id="s-token" type="password" placeholder="github_pat_…" autocomplete="off">
+      </div>
+      <div class="flags" style="margin-bottom:15px">
+        <label><input type="checkbox" id="s-auto"><span>Commit changes automatically</span></label>
+      </div>
+      <div class="toolbar" style="margin:0">
+        <button class="btn primary" id="s-save">Connect</button>
+        <button class="btn" id="s-push">Save to GitHub now</button>
+        <button class="btn" id="s-pull">Load from GitHub</button>
+        <button class="btn" id="s-history">Version history</button>
+        <span class="spacer"></span>
+        <button class="btn danger" id="s-off">Disconnect</button>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>The token stays on this device.</strong> It's kept in this browser and never written into the
+      inventory file or the exported backup. Make it a fine-grained token with access to that one repository
+      only, contents set to read and write, and give it an expiry date. Never paste it into the page's source
+      code — that would commit it publicly, and GitHub would revoke it on sight.
+    </div>
+
+    <div class="note">
+      <strong>About the password.</strong> It keeps the page shut against anyone who wanders past your
+      open laptop, and it re-locks when you close the browser. It is not real security — this is a static
+      page, so someone determined could read the file and get around it. The private repo is what actually
+      keeps the inventory unreadable to strangers.
+    </div>
+
+    <div class="note">
+      <strong>Backups still matter.</strong> Sync moves data between devices; an exported file is what saves
+      you if something goes wrong with both.
+    </div>
+    <div class="toolbar">
+      <button class="btn primary" id="exportjson">Export backup (.json)</button>
+      <button class="btn" id="exportcsv">Export spreadsheet (.csv)</button>
+      <button class="btn" id="importbtn">Import backup</button>
+      <input type="file" id="importfile" accept=".json,application/json" hidden>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="lockbtn">Lock the page</button>
+      <button class="btn" id="pwbtn">Change password</button>
+      <span class="spacer"></span>
+      <button class="btn danger" id="wipe">Erase everything</button>
+    </div>
+  </section>
+</main>
+
+<button class="fab" id="fab">+ Add item</button>
+
+<div class="scrim" id="scrim" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="printsheet"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ storage ============ */
+var KEY = "manifest.v1";
+var SEED_CATS = [
+  "Kitchen","Closet","Books","Decor","Art supplies","Craft supplies","Costumery","Bathroom",
+  "Self care","Sentimental","Loren","Linens","Bedding","Electronics & cables","Tools & hardware",
+  "Papers & documents","Writing & manuscripts","Photos & archives","Media","Shoes & bags",
+  "Jewelry & accessories","Seasonal & holiday","Games & puzzles","Luggage","Outerwear & winter",
+  "Sewing & fabric","Candles & fragrance","Plants & garden","First aid & medicine",
+  "Small appliances","Furniture hardware","Assorted"
+];
+var FLAGS = {fragile:"Fragile", heavy:"Heavy", climate:"Climate-sensitive", soon:"Need soon"};
+var HUES = ["#1F4D46","#5C6B3F","#7A5C3E","#3E5A7A","#7A3E5C","#4A4A6B","#6B5A2E","#3E6B60"];
+
+var db, view = "bins", query = "";
+
+function uid(){
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "id" + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+}
+function blank(){
+  return {version:1, categories:SEED_CATS.map(function(n,i){return {id:uid(), name:n, hue:HUES[i%HUES.length]};}),
+          bins:[], items:[], log:[], saved:null};
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(!raw) return blank();
+    var d = JSON.parse(raw);
+    if(!d || !d.categories) return blank();
+    d.bins = d.bins||[]; d.items = d.items||[]; d.log = d.log||[];
+    return d;
+  }catch(e){ return blank(); }
+}
+function save(){
+  db.saved = new Date().toISOString();
+  try{ localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch(e){ toast("Couldn't save — storage may be full"); }
+  saveline();
+  schedulePush();
+}
+function saveline(){
+  var el = document.getElementById("saveline");
+  if(!db.saved){ el.textContent = "Nothing saved yet"; return; }
+  var d = new Date(db.saved);
+  el.textContent = "Saved " + d.toLocaleDateString(undefined,{month:"short",day:"numeric"}) +
+    " · " + d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+}
+function logIt(text){
+  db.log.unshift({id:uid(), ts:new Date().toISOString(), text:text});
+  if(db.log.length > 800) db.log.length = 800;
+}
+
+/* ============ helpers ============ */
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function bin(id){ for(var i=0;i<db.bins.length;i++) if(db.bins[i].id===id) return db.bins[i]; return null; }
+function cat(id){ for(var i=0;i<db.categories.length;i++) if(db.categories[i].id===id) return db.categories[i]; return null; }
+function item(id){ for(var i=0;i<db.items.length;i++) if(db.items[i].id===id) return db.items[i]; return null; }
+function catName(id){ var c = cat(id); return c ? c.name : "Uncategorised"; }
+function contents(binId){
+  return db.items.filter(function(it){ return it.binId===binId && it.status!=="removed"; });
+}
+function pad(n){ return String(n).length<2 ? "0"+n : String(n); }
+function today(){
+  var d = new Date();
+  return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+}
+function dayOf(it){
+  return (it && (it.packedAt || (it.createdAt ? String(it.createdAt).slice(0,10) : ""))) || "";
+}
+function fmtDay(s){
+  if(!s) return "";
+  var p = String(s).slice(0,10).split("-");
+  if(p.length < 3) return String(s);
+  var d = new Date(+p[0], +p[1]-1, +p[2]);
+  if(isNaN(d)) return String(s);
+  return d.toLocaleDateString(undefined,{month:"short", day:"numeric", year:"numeric"});
+}
+function nextNum(){
+  var m = 0;
+  db.bins.forEach(function(b){ var n = parseInt(b.number,10); if(!isNaN(n) && n>m) m=n; });
+  return pad(m+1);
+}
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove("on"); }, 2400);
+}
+function sortedBins(){
+  return db.bins.slice().sort(function(a,b){
+    return String(a.number).localeCompare(String(b.number), undefined, {numeric:true});
+  });
+}
+function matches(it){
+  if(!query) return true;
+  var b = bin(it.binId);
+  var hay = [it.name, it.notes, catName(it.categoryId), b?b.name:"", b?("bin "+b.number):""].join(" ").toLowerCase();
+  return hay.indexOf(query) > -1;
+}
+
+/* ============ sheet ============ */
+var scrim = document.getElementById("scrim"), sheet = document.getElementById("sheet");
+function openSheet(title, bodyHTML, footHTML){
+  sheet.innerHTML =
+    '<header><h2>'+title+'</h2><button class="x" data-close aria-label="Close">×</button></header>'+
+    '<div class="content">'+bodyHTML+'</div>'+
+    (footHTML ? '<div class="foot">'+footHTML+'</div>' : "");
+  scrim.classList.add("on");
+  var first = sheet.querySelector("input,select,textarea");
+  if(first && window.matchMedia("(min-width:700px)").matches) first.focus();
+}
+function closeSheet(){ scrim.classList.remove("on"); sheet.innerHTML = ""; }
+scrim.addEventListener("click", function(e){
+  if(e.target === scrim || e.target.hasAttribute("data-close")) closeSheet();
+});
+document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeSheet(); });
+
+function catOptions(sel){
+  return db.categories.slice().sort(function(a,b){ return a.name.localeCompare(b.name); })
+    .map(function(c){ return '<option value="'+c.id+'"'+(c.id===sel?" selected":"")+'>'+esc(c.name)+'</option>'; }).join("");
+}
+function binOptions(sel){
+  return sortedBins().map(function(b){
+    return '<option value="'+b.id+'"'+(b.id===sel?" selected":"")+'>Bin '+esc(b.number)+(b.name?" — "+esc(b.name):"")+'</option>';
+  }).join("");
+}
+function flagBoxes(flags){
+  flags = flags||{};
+  return Object.keys(FLAGS).map(function(k){
+    return '<label><input type="checkbox" data-flag="'+k+'"'+(flags[k]?" checked":"")+'><span>'+FLAGS[k]+'</span></label>';
+  }).join("");
+}
+function readFlags(){
+  var out = {};
+  sheet.querySelectorAll("[data-flag]").forEach(function(el){ if(el.checked) out[el.getAttribute("data-flag")] = true; });
+  return out;
+}
+
+/* ============ bins ============ */
+function binForm(b){
+  var isNew = !b;
+  b = b || {number:nextNum(), name:"", location:"", fill:0, sealed:false, notes:"", packedAt:today()};
+  openSheet(isNew ? "New bin" : "Bin " + esc(b.number),
+    '<div class="two">'+
+      '<div class="field"><label>Bin number</label><input id="b-num" value="'+esc(b.number)+'"></div>'+
+      '<div class="field"><label>Packed on</label><input id="b-packed" type="date" value="'+esc(b.packedAt||today())+'"></div>'+
+    '</div>'+
+    '<div class="field"><label>What to call it</label><input id="b-name" value="'+esc(b.name)+'" placeholder="Winter clothes &amp; boots"></div>'+
+    '<div class="field"><label>Where it is</label><input id="b-loc" value="'+esc(b.location)+'" placeholder="Unit 214, row 3"></div>'+
+    '<div class="two">'+
+      '<div class="field"><label>How full</label><select id="b-fill">'+
+        [0,25,50,75,100].map(function(v){
+          return '<option value="'+v+'"'+(Number(b.fill)===v?" selected":"")+'>'+
+            (v===0?"Empty":v===100?"Full":v+"%")+'</option>';}).join("")+
+      '</select></div>'+
+      '<div class="field"><label>Lid</label><select id="b-sealed">'+
+        '<option value="0"'+(b.sealed?"":" selected")+'>Open — still packing</option>'+
+        '<option value="1"'+(b.sealed?" selected":"")+'>Sealed</option></select></div>'+
+    '</div>'+
+    '<div class="field"><label>Notes</label><textarea id="b-notes" placeholder="Stacked third from the door">'+esc(b.notes||"")+'</textarea></div>',
+    '<button class="btn primary" id="b-save">'+(isNew?"Create bin":"Save changes")+'</button>'+
+    '<button class="btn" data-close>Cancel</button>'+
+    (isNew ? "" : '<span class="spacer"></span><button class="btn danger" id="b-del">Delete bin</button>')
+  );
+
+  document.getElementById("b-save").onclick = function(){
+    var num = document.getElementById("b-num").value.trim();
+    if(!num){ toast("Give the bin a number"); return; }
+    var data = {
+      number:num,
+      name:document.getElementById("b-name").value.trim(),
+      location:document.getElementById("b-loc").value.trim(),
+      packedAt:document.getElementById("b-packed").value || today(),
+      fill:Number(document.getElementById("b-fill").value),
+      sealed:document.getElementById("b-sealed").value==="1",
+      notes:document.getElementById("b-notes").value.trim()
+    };
+    if(isNew){
+      data.id = uid(); data.createdAt = new Date().toISOString();
+      db.bins.push(data); logIt("Created bin " + num);
+    } else {
+      var t = bin(b.id);
+      for(var k in data) t[k] = data[k];
+      logIt("Edited bin " + num);
+    }
+    save(); render(); closeSheet();
+    toast(isNew ? "Bin " + num + " created" : "Saved");
+    if(isNew) binDetail(data.id);
+  };
+
+  var del = document.getElementById("b-del");
+  if(del) del.onclick = function(){
+    var n = contents(b.id).length;
+    if(n && !confirm("Bin " + b.number + " still lists " + n + " item" + (n===1?"":"s") +
+        ". Deleting the bin leaves them unassigned. Continue?")) return;
+    if(!n && !confirm("Delete bin " + b.number + "?")) return;
+    db.items.forEach(function(it){ if(it.binId===b.id) it.binId = null; });
+    db.bins = db.bins.filter(function(x){ return x.id!==b.id; });
+    logIt("Deleted bin " + b.number);
+    save(); render(); closeSheet(); toast("Bin deleted");
+  };
+}
+
+function binDetail(id){
+  var b = bin(id); if(!b) return;
+  var list = contents(id);
+  var body =
+    '<div class="two">'+
+      '<div class="field"><label>Category for what you add</label><select id="q-cat">'+catOptions(b.lastCat)+'</select></div>'+
+      '<div class="field"><label>Packed on</label><input id="q-date" type="date" value="'+esc(b.packedAt||today())+'"></div>'+
+    '</div>'+
+    '<div class="quickadd">'+
+      '<input id="q-name" placeholder="One item, then enter" autocomplete="off">'+
+      '<button class="btn primary" id="q-add">Add</button>'+
+    '</div>'+
+    '<div style="margin:-6px 0 16px"><button class="btn sm" id="q-toggle">Paste a whole list instead</button></div>'+
+    '<div id="bulkbox" hidden>'+
+      '<div class="field">'+
+        '<label>One item per line</label>'+
+        '<textarea id="q-bulk" style="min-height:150px" placeholder="cast iron skillet&#10;dish towels x6&#10;blue mixing bowl&#10;- wooden spoons x4"></textarea>'+
+      '</div>'+
+      '<div class="toolbar" style="margin-bottom:16px">'+
+        '<button class="btn primary" id="q-bulkadd">Add all of them</button>'+
+        '<span class="count">Dashes and “x4” quantities are understood.</span>'+
+      '</div>'+
+    '</div>'+
+    (b.location||b.notes ? '<div class="note">'+
+      (b.location?'<strong>'+esc(b.location)+'</strong>':'')+
+      (b.location&&b.notes?' — ':'')+(b.notes?esc(b.notes):'')+'</div>' : '')+
+    '<div class="eyebrow" style="margin:18px 0 4px">Contents — '+list.length+' item'+(list.length===1?"":"s")+'</div>'+
+    '<div class="rows" id="bincontents">'+ (list.length ? list.map(function(it){ return itemRow(it); }).join("") :
+      '<div class="empty-state"><p>Nothing in here yet. Start typing it in above.</p></div>') +'</div>';
+
+  openSheet("Bin " + esc(b.number) + (b.name ? " — " + esc(b.name) : ""), body,
+    '<button class="btn" id="d-edit">Edit bin</button>'+
+    '<button class="btn" id="d-label">Print label</button>'+
+    '<span class="spacer"></span><button class="btn" data-close>Done</button>');
+
+  function currentDate(){ return document.getElementById("q-date").value || today(); }
+  function currentCat(){ return document.getElementById("q-cat").value; }
+
+  function addOne(name, qty){
+    db.items.push({id:uid(), name:name, qty:qty||1, categoryId:currentCat(), binId:id,
+                   notes:"", flags:{}, status:"stored",
+                   packedAt:currentDate(), createdAt:new Date().toISOString()});
+  }
+
+  function quickAdd(){
+    var input = document.getElementById("q-name");
+    var name = input.value.trim();
+    if(!name) return;
+    addOne(name, 1);
+    b.lastCat = currentCat(); b.packedAt = currentDate();
+    logIt('Added "' + name + '" to bin ' + b.number);
+    save(); input.value = ""; input.focus();
+    binDetailRefresh(id); renderBins();
+  }
+
+  function bulkAdd(){
+    var raw = document.getElementById("q-bulk").value.split("\n");
+    var added = 0;
+    raw.forEach(function(line){
+      var t = line.replace(/^\s*[-*•—]\s+/, "").replace(/^\s*\d+[.)]\s+/, "").trim();
+      if(!t) return;
+      var qty = 1;
+      var m = t.match(/^(.*?)[\s(]*[x×]\s*(\d+)\)?$/i);
+      if(m && m[1].trim()){ t = m[1].trim().replace(/[,;]$/,""); qty = parseInt(m[2],10) || 1; }
+      addOne(t, qty); added++;
+    });
+    if(!added){ toast("Nothing to add — type one item per line"); return; }
+    b.lastCat = currentCat(); b.packedAt = currentDate();
+    logIt("Added " + added + " items to bin " + b.number);
+    save();
+    document.getElementById("q-bulk").value = "";
+    binDetailRefresh(id); renderBins();
+    toast(added + " item" + (added===1?"":"s") + " added");
+  }
+
+  document.getElementById("q-add").onclick = quickAdd;
+  document.getElementById("q-name").addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); quickAdd(); }
+  });
+  document.getElementById("q-bulkadd").onclick = bulkAdd;
+  document.getElementById("q-toggle").onclick = function(){
+    var box = document.getElementById("bulkbox");
+    var open = box.hasAttribute("hidden");
+    if(open){ box.removeAttribute("hidden"); this.textContent = "Add one at a time instead";
+              document.getElementById("q-bulk").focus(); }
+    else { box.setAttribute("hidden",""); this.textContent = "Paste a whole list instead"; }
+  };
+  document.getElementById("d-edit").onclick = function(){ binForm(b); };
+  document.getElementById("d-label").onclick = function(){ printLabels([b]); };
+}
+function binDetailRefresh(id){
+  var host = document.getElementById("bincontents");
+  if(!host) return;
+  var list = contents(id);
+  host.innerHTML = list.length ? list.map(function(it){ return itemRow(it); }).join("") :
+    '<div class="empty-state"><p>Nothing in here yet. Start typing it in above.</p></div>';
+  var head = host.previousElementSibling;
+  if(head && head.classList.contains("eyebrow"))
+    head.textContent = "Contents — " + list.length + " item" + (list.length===1?"":"s");
+}
+
+/* ============ items ============ */
+function itemRow(it, showBin){
+  var c = cat(it.categoryId);
+  var b = bin(it.binId);
+  var flags = Object.keys(it.flags||{}).filter(function(k){ return it.flags[k]; });
+  return '<div class="row'+(it.status==="removed"?" removed":"")+'" data-item="'+it.id+'">'+
+    '<span class="dot" style="background:'+(c?c.hue:"#9AA09B")+'"></span>'+
+    '<span class="qty">'+(it.qty>1 ? "×"+it.qty : "")+'</span>'+
+    '<div class="grow">'+
+      '<div class="name">'+esc(it.name)+
+        flags.map(function(f){ return '<span class="chip flag">'+FLAGS[f]+'</span>'; }).join("")+
+      '</div>'+
+      '<div class="sub">'+esc(catName(it.categoryId))+
+        (showBin ? (b ? ' · <span class="binref">'+esc(b.number)+'</span>' : ' · <span class="binref">—</span>') : "")+
+        (dayOf(it) ? ' · packed ' + esc(fmtDay(dayOf(it))) : "")+
+        (it.status==="removed" ? ' · taken out' : "")+
+        (it.notes ? ' · '+esc(it.notes) : "")+
+      '</div>'+
+    '</div>'+
+    '<div class="acts"><button class="btn sm" data-edit="'+it.id+'">Edit</button></div>'+
+  '</div>';
+}
+
+function itemForm(it, presetBin){
+  var isNew = !it;
+  it = it || {name:"", qty:1, categoryId:(db.categories[0]||{}).id, binId:presetBin||null,
+              notes:"", flags:{}, status:"stored", packedAt:today()};
+  openSheet(isNew ? "Add item" : "Edit item",
+    '<div class="field"><label>What is it</label><input id="i-name" value="'+esc(it.name)+'" placeholder="Grandmother’s blue mixing bowl"></div>'+
+    '<div class="two">'+
+      '<div class="field"><label>Category</label><select id="i-cat">'+catOptions(it.categoryId)+'</select></div>'+
+      '<div class="field"><label>How many</label><input id="i-qty" type="number" min="1" value="'+(it.qty||1)+'"></div>'+
+    '</div>'+
+    '<div class="two">'+
+      '<div class="field"><label>Bin</label><select id="i-bin">'+
+        '<option value="">— not in a bin —</option>'+binOptions(it.binId)+'</select></div>'+
+      '<div class="field"><label>Packed on</label><input id="i-packed" type="date" value="'+esc(dayOf(it)||today())+'"></div>'+
+    '</div>'+
+    '<div class="field"><label>Flags</label><div class="flags">'+flagBoxes(it.flags)+'</div></div>'+
+    '<div class="field"><label>Notes</label><textarea id="i-notes" placeholder="Wrapped in the green towel">'+esc(it.notes||"")+'</textarea></div>',
+    '<button class="btn primary" id="i-save">'+(isNew?"Add item":"Save changes")+'</button>'+
+    '<button class="btn" data-close>Cancel</button>'+
+    (isNew ? "" :
+      '<span class="spacer"></span>'+
+      (it.status==="removed"
+        ? '<button class="btn" id="i-restore">Put back in storage</button>'
+        : '<button class="btn" id="i-out">Take out of storage</button>')+
+      '<button class="btn danger" id="i-del">Delete</button>')
+  );
+
+  document.getElementById("i-save").onclick = function(){
+    var name = document.getElementById("i-name").value.trim();
+    if(!name){ toast("Give the item a name"); return; }
+    var newBin = document.getElementById("i-bin").value || null;
+    var data = {
+      name:name,
+      qty:Math.max(1, parseInt(document.getElementById("i-qty").value,10)||1),
+      categoryId:document.getElementById("i-cat").value,
+      binId:newBin,
+      packedAt:document.getElementById("i-packed").value || today(),
+      notes:document.getElementById("i-notes").value.trim(),
+      flags:readFlags()
+    };
+    if(isNew){
+      data.id = uid(); data.status = "stored"; data.createdAt = new Date().toISOString();
+      db.items.push(data);
+      var nb = bin(newBin);
+      logIt('Added "' + name + '"' + (nb ? " to bin " + nb.number : " (no bin yet)"));
+    } else {
+      var t = item(it.id);
+      var oldBin = t.binId;
+      for(var k in data) t[k] = data[k];
+      if(oldBin !== newBin){
+        var from = bin(oldBin), to = bin(newBin);
+        logIt('Moved "' + name + '" ' + (from ? "from bin "+from.number : "from no bin") +
+              " " + (to ? "to bin "+to.number : "out of its bin"));
+      } else logIt('Edited "' + name + '"');
+    }
+    save(); render(); closeSheet();
+    toast(isNew ? "Added" : "Saved");
+  };
+
+  var out = document.getElementById("i-out");
+  if(out) out.onclick = function(){
+    var t = item(it.id), b = bin(t.binId);
+    var why = prompt("Taking “" + t.name + "” out of storage. Where is it going? (optional)") || "";
+    t.status = "removed"; t.removedAt = new Date().toISOString();
+    t.removedNote = why.trim(); t.lastBinId = t.binId; t.binId = null;
+    logIt('Took "' + t.name + '" out' + (b ? " of bin "+b.number : "") + (why ? " — " + why.trim() : ""));
+    save(); render(); closeSheet(); toast("Marked as taken out");
+  };
+
+  var restore = document.getElementById("i-restore");
+  if(restore) restore.onclick = function(){
+    var t = item(it.id);
+    t.status = "stored"; t.binId = t.lastBinId || null;
+    delete t.removedAt; delete t.removedNote;
+    var b = bin(t.binId);
+    logIt('Put "' + t.name + '" back' + (b ? " in bin "+b.number : ""));
+    save(); render(); closeSheet();
+    toast(b ? "Back in bin " + b.number : "Restored — assign it a bin");
+  };
+
+  var del = document.getElementById("i-del");
+  if(del) del.onclick = function(){
+    if(!confirm("Delete “" + it.name + "” from the record entirely? To keep the history, use “Take out of storage” instead.")) return;
+    db.items = db.items.filter(function(x){ return x.id!==it.id; });
+    logIt('Deleted "' + it.name + '" from the record');
+    save(); render(); closeSheet(); toast("Deleted");
+  };
+}
+
+/* ============ render ============ */
+function render(){
+  saveline();
+  renderBins(); renderItems(); renderCats(); renderLog(); renderStats(); syncFilters();
+}
+
+function renderBins(){
+  var grid = document.getElementById("bingrid");
+  var bins = sortedBins();
+  if(query) bins = bins.filter(function(b){
+    if((b.number+" "+b.name+" "+(b.location||"")).toLowerCase().indexOf(query)>-1) return true;
+    return contents(b.id).some(matches);
+  });
+  document.getElementById("bincount").textContent =
+    db.bins.length + " bin" + (db.bins.length===1?"":"s") + " · " +
+    db.items.filter(function(i){return i.status!=="removed";}).length + " items stored";
+
+  if(!bins.length){
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><p>'+
+      (query ? "Nothing matches “"+esc(query)+"”."
+             : "No bins yet. Make your first one, then add things to it as you pack.")+
+      '</p>'+(query?"":'<button class="btn primary" onclick="document.getElementById(\'newbin\').click()">+ New bin</button>')+'</div>';
+    return;
+  }
+  grid.innerHTML = bins.map(function(b){
+    var list = contents(b.id);
+    var cats = [];
+    list.forEach(function(it){ var n = catName(it.categoryId); if(cats.indexOf(n)<0) cats.push(n); });
+    var shown = cats.slice(0,4);
+    return '<button class="bin" data-bin="'+b.id+'">'+
+      '<div class="tape"><span class="num">'+esc(b.number)+'</span>'+
+        (b.sealed?'<span class="sealed">sealed</span>':"")+
+        (b.location?'<span class="loc">'+esc(b.location)+'</span>':"")+
+      '</div>'+
+      '<div class="body">'+
+        '<h3'+(b.name?"":' class="empty"')+'>'+esc(b.name || "Unnamed bin")+'</h3>'+
+        '<div class="chips">'+ (shown.length
+            ? shown.map(function(c){ return '<span class="chip">'+esc(c)+'</span>'; }).join("") +
+              (cats.length>4 ? '<span class="chip">+'+(cats.length-4)+'</span>' : "")
+            : '<span class="chip" style="background:var(--card-2);color:var(--muted)">empty</span>')+
+        '</div>'+
+        '<div class="binfoot">'+
+          '<span class="gauge"><i style="width:'+(b.fill||0)+'%"></i></span>'+
+          '<span class="n">'+list.length+'</span>'+
+        '</div>'+
+      '</div></button>';
+  }).join("");
+}
+
+function renderItems(){
+  var host = document.getElementById("itemrows");
+  var fc = document.getElementById("f-cat").value,
+      fb = document.getElementById("f-bin").value,
+      ff = document.getElementById("f-flag").value,
+      fs = document.getElementById("f-status").value;
+
+  var list = db.items.filter(function(it){
+    if(fs !== "all" && (it.status||"stored") !== fs) return false;
+    if(fc && it.categoryId !== fc) return false;
+    if(fb && it.binId !== fb) return false;
+    if(ff && !(it.flags && it.flags[ff])) return false;
+    return matches(it);
+  });
+
+  var sort = document.getElementById("f-sort").value;
+  list.sort(function(a,b){
+    if(sort === "packed")    return (dayOf(b)||"").localeCompare(dayOf(a)||"") || a.name.localeCompare(b.name);
+    if(sort === "packedold") return (dayOf(a)||"").localeCompare(dayOf(b)||"") || a.name.localeCompare(b.name);
+    if(sort === "bin"){
+      var ab = bin(a.binId), bb = bin(b.binId);
+      return String(ab?ab.number:"zzz").localeCompare(String(bb?bb.number:"zzz"),undefined,{numeric:true})
+        || a.name.localeCompare(b.name);
+    }
+    return a.name.localeCompare(b.name);
+  });
+
+  document.getElementById("itemcount").textContent = list.length + " shown";
+  host.innerHTML = list.length ? list.map(function(it){ return itemRow(it, true); }).join("")
+    : '<div class="empty-state"><p>Nothing here. Try widening the filters, or add an item.</p></div>';
+}
+
+function renderCats(){
+  var host = document.getElementById("catlist");
+  var counts = {};
+  db.items.forEach(function(it){ if(it.status!=="removed") counts[it.categoryId] = (counts[it.categoryId]||0)+1; });
+  var max = Math.max.apply(null, [1].concat(Object.keys(counts).map(function(k){return counts[k];})));
+  host.innerHTML = db.categories.slice().sort(function(a,b){ return (counts[b.id]||0)-(counts[a.id]||0) || a.name.localeCompare(b.name); })
+    .map(function(c){
+      var n = counts[c.id]||0;
+      return '<div class="catrow">'+
+        '<span class="dot" style="background:'+c.hue+'"></span>'+
+        '<div class="grow"><div style="font-weight:600">'+esc(c.name)+'</div>'+
+          '<div class="bar" style="width:'+Math.round((n/max)*100)+'%;margin-top:4px"></div></div>'+
+        '<span class="mono" style="font-size:12px;color:var(--muted)">'+n+'</span>'+
+        '<button class="btn sm" data-rencat="'+c.id+'">Rename</button>'+
+        '<button class="btn sm danger" data-delcat="'+c.id+'">Remove</button>'+
+      '</div>';
+    }).join("");
+}
+
+function renderLog(){
+  var host = document.getElementById("loglist");
+  document.getElementById("logcount").textContent = db.log.length + " entries";
+  host.innerHTML = db.log.length ? db.log.slice(0,300).map(function(l){
+    var d = new Date(l.ts);
+    return '<div class="logline"><time>'+
+      d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" "+
+      d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})+
+      '</time><span>'+esc(l.text)+'</span></div>';
+  }).join("") : '<div class="empty-state"><p>Every add, move and removal will show up here.</p></div>';
+}
+
+function renderStats(){
+  var stored = db.items.filter(function(i){ return i.status!=="removed"; });
+  var out = db.items.filter(function(i){ return i.status==="removed"; });
+  var sealed = db.bins.filter(function(b){ return b.sealed; }).length;
+  var frag = stored.filter(function(i){ return i.flags && i.flags.fragile; }).length;
+  var soon = stored.filter(function(i){ return i.flags && i.flags.soon; }).length;
+  document.getElementById("stats").innerHTML = [
+    ["Bins", db.bins.length], ["Items stored", stored.length], ["Sealed bins", sealed],
+    ["Taken out", out.length], ["Fragile", frag], ["Need soon", soon]
+  ].map(function(s){ return '<div class="stat"><b>'+s[1]+'</b><span class="eyebrow">'+s[0]+'</span></div>'; }).join("");
+}
+
+function syncFilters(){
+  var fc = document.getElementById("f-cat"), fb = document.getElementById("f-bin");
+  var cv = fc.value, bv = fb.value;
+  fc.innerHTML = '<option value="">All categories</option>'+catOptions(cv);
+  fb.innerHTML = '<option value="">All bins</option>'+binOptions(bv);
+  fc.value = cv; fb.value = bv;
+}
+
+/* ============ labels ============ */
+function printLabels(bins){
+  var host = document.getElementById("printsheet");
+  var today2 = new Date().toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});
+  host.innerHTML = bins.map(function(b){
+    var list = contents(b.id);
+    var cats = [];
+    list.forEach(function(it){ var n = catName(it.categoryId); if(cats.indexOf(n)<0) cats.push(n); });
+    var show = list.slice(0,34);
+    return '<div class="label">'+
+      '<div class="lh"><span class="lnum">'+esc(b.number)+'</span>'+
+        '<span class="lname">'+esc(b.name||"")+'</span>'+
+        '<span class="lloc">'+esc(b.location||"")+'</span></div>'+
+      '<div class="lcats">'+esc(cats.join(" · ") || "Empty")+'</div>'+
+      '<ul>'+show.map(function(it){
+        return '<li>'+esc(it.name)+(it.qty>1?" ×"+it.qty:"")+'</li>'; }).join("")+
+        (list.length>show.length ? '<li>+ '+(list.length-show.length)+' more — see Manifest</li>' : "")+
+      '</ul>'+
+      '<div class="lfoot"><span>Packed '+esc(fmtDay(b.packedAt) || "—")+'</span><span>'+list.length+' items · listed '+today2+'</span></div>'+
+    '</div>';
+  }).join("");
+  if(!bins.length){ toast("No bins to label yet"); return; }
+  setTimeout(function(){ window.print(); }, 60);
+}
+
+/* ============ backup ============ */
+function download(name, text, type){
+  var blob = new Blob([text], {type:type});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  document.body.removeChild(a); setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+}
+function stamp(){ return new Date().toISOString().slice(0,10); }
+function csvCell(v){ return '"' + String(v==null?"":v).replace(/"/g,'""') + '"'; }
+
+/* ============ github sync ============ */
+var SYNC_KEY = "manifest.sync";
+var cfg = {owner:"", repo:"", branch:"main", path:"inventory.json", token:"",
+           auto:true, sha:null, lastPush:null, lastPull:null};
+var pending = false, pushTimer = null;
+
+function loadCfg(){
+  try{
+    var raw = localStorage.getItem(SYNC_KEY);
+    if(raw){ var c = JSON.parse(raw); for(var k in c) cfg[k] = c[k]; }
+  }catch(e){}
+}
+function saveCfg(){ try{ localStorage.setItem(SYNC_KEY, JSON.stringify(cfg)); }catch(e){} }
+function connected(){ return !!(cfg.owner && cfg.repo && cfg.path && cfg.token); }
+
+function setStatus(kind, msg){
+  var labels = {off:"Local only", ok:"Synced", dirty:"Not saved yet", busy:"Working…",
+                err:"Sync problem", conflict:"Two versions"};
+  ["syncpill","syncpill2"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.className = "pill" + (kind==="off" ? "" : " "+kind);
+    el.textContent = labels[kind] || kind;
+  });
+  var m = document.getElementById("syncmsg");
+  if(m) m.textContent = msg || "";
+}
+
+function b64encode(str){
+  var bytes = new TextEncoder().encode(str), bin = "";
+  for(var i=0;i<bytes.length;i+=8192)
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i+8192));
+  return btoa(bin);
+}
+function b64decode(b64){
+  var bin = atob(String(b64).replace(/\s/g,""));
+  var bytes = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function fileUrl(){
+  return "https://api.github.com/repos/" + encodeURIComponent(cfg.owner) + "/" +
+    encodeURIComponent(cfg.repo) + "/contents/" +
+    cfg.path.split("/").filter(Boolean).map(encodeURIComponent).join("/");
+}
+function ghErr(code){
+  if(code===401) return "GitHub rejected the token";
+  if(code===403) return "Token doesn't have access to that repo";
+  if(code===404) return "Repo, branch or path not found";
+  if(code===409) return "Conflict — load from GitHub first";
+  if(code===422) return "GitHub wouldn't accept the file";
+  return "GitHub error " + code;
+}
+function api(url, opts){
+  opts = opts || {};
+  opts.headers = {
+    "Authorization":"Bearer " + cfg.token,
+    "Accept":"application/vnd.github+json",
+    "X-GitHub-Api-Version":"2022-11-28"
+  };
+  opts.cache = "no-store";
+  return fetch(url, opts);
+}
+
+async function remoteGet(){
+  var r = await api(fileUrl() + "?ref=" + encodeURIComponent(cfg.branch||"main"));
+  if(r.status === 404) return null;
+  if(!r.ok) throw new Error(ghErr(r.status));
+  var j = await r.json();
+  if(Array.isArray(j)) throw new Error("That path is a folder, not a file");
+  return {sha:j.sha, text:b64decode(j.content)};
+}
+
+async function pull(auto){
+  if(!connected()){ toast("Add your GitHub details first"); return; }
+  setStatus("busy","Loading…");
+  try{
+    var rem = await remoteGet();
+    if(!rem){
+      setStatus(pending?"dirty":"ok","Nothing on GitHub yet — save to create it");
+      if(!auto) toast("No inventory file there yet. Use “Save to GitHub now” to create it.");
+      return;
+    }
+    var d = JSON.parse(rem.text);
+    if(!d.categories || !d.items) throw new Error("That file isn't a Manifest inventory");
+
+    var localT  = db.saved ? Date.parse(db.saved) : 0;
+    var remoteT = d.saved  ? Date.parse(d.saved)  : 0;
+
+    if(auto){
+      if(remoteT <= localT){
+        cfg.sha = rem.sha; saveCfg();
+        if(localT > remoteT){ pending = true; setStatus("dirty","This device is ahead"); schedulePush(); }
+        else setStatus("ok","Up to date");
+        return;
+      }
+      if(pending){
+        cfg.sha = rem.sha; saveCfg();
+        setStatus("conflict","GitHub and this device both changed");
+        toast("Both copies changed — open Sync & backup to pick one");
+        return;
+      }
+    } else if(!confirm("Replace what's on this device with the copy on GitHub?")){
+      setStatus(pending?"dirty":"ok","Cancelled"); return;
+    }
+
+    db = d; db.bins = db.bins||[]; db.items = db.items||[]; db.log = db.log||[];
+    cfg.sha = rem.sha; cfg.lastPull = new Date().toISOString(); pending = false; saveCfg();
+    try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){}
+    render(); syncPanel();
+    setStatus("ok","Loaded from GitHub");
+    if(!auto) toast("Loaded from GitHub");
+  }catch(e){
+    setStatus("err", e.message);
+    if(!auto) toast(e.message);
+  }
+}
+
+async function push(manual){
+  if(!connected()) return;
+  clearTimeout(pushTimer);
+  setStatus("busy","Saving to GitHub…");
+  try{
+    var rem = await remoteGet();
+    if(rem && cfg.sha && rem.sha !== cfg.sha){
+      var when = "";
+      try{ var rd = JSON.parse(rem.text); if(rd.saved) when = " (saved " + new Date(rd.saved).toLocaleString() + ")"; }catch(e){}
+      if(!confirm("GitHub has a copy this device hasn't seen" + when +
+          ".\n\nOverwrite it with this device's version?\n\nCancel to keep GitHub's version — then use “Load from GitHub”.")){
+        setStatus("conflict","Not saved — GitHub is ahead"); return;
+      }
+    }
+    var body = {
+      message: "Inventory — " + db.items.filter(function(i){return i.status!=="removed";}).length +
+               " items in " + db.bins.length + " bins",
+      content: b64encode(JSON.stringify(db, null, 2)),
+      branch: cfg.branch || "main"
+    };
+    if(rem) body.sha = rem.sha;
+    var r = await api(fileUrl(), {method:"PUT", body:JSON.stringify(body)});
+    if(!r.ok) throw new Error(ghErr(r.status));
+    var j = await r.json();
+    cfg.sha = j.content.sha; cfg.lastPush = new Date().toISOString();
+    pending = false; saveCfg();
+    setStatus("ok","Saved " + new Date().toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}));
+    if(manual) toast("Saved to GitHub");
+  }catch(e){
+    setStatus("err", e.message);
+    if(manual) toast(e.message);
+  }
+}
+
+function schedulePush(){
+  pending = true;
+  if(!connected()){ setStatus("off",""); return; }
+  if(!cfg.auto){ setStatus("dirty","Auto-commit is off"); return; }
+  setStatus("dirty","Saving in a moment…");
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(function(){ push(false); }, 8000);
+}
+
+function syncPanel(){
+  var g = function(id){ return document.getElementById(id); };
+  if(!g("s-owner")) return;
+  g("s-owner").value = cfg.owner; g("s-repo").value = cfg.repo;
+  g("s-branch").value = cfg.branch || "main"; g("s-path").value = cfg.path || "inventory.json";
+  g("s-token").value = cfg.token; g("s-auto").checked = !!cfg.auto;
+}
+
+window.addEventListener("beforeunload", function(e){
+  if(pending && connected() && cfg.auto){ e.preventDefault(); e.returnValue = ""; }
+});
+
+/* ============ events ============ */
+document.querySelectorAll("nav button").forEach(function(btn){
+  btn.onclick = function(){
+    document.querySelectorAll("nav button").forEach(function(b){ b.setAttribute("aria-selected", b===btn); });
+    document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("on"); });
+    view = btn.dataset.view;
+    document.getElementById("view-"+view).classList.add("on");
+    window.scrollTo(0,0);
+  };
+});
+
+document.getElementById("search").addEventListener("input", function(e){
+  query = e.target.value.trim().toLowerCase();
+  renderBins(); renderItems();
+});
+
+document.getElementById("newbin").onclick = function(){ binForm(null); };
+document.getElementById("printall").onclick = function(){ printLabels(sortedBins()); };
+document.getElementById("fab").onclick = function(){
+  if(!db.bins.length){ toast("Make a bin first"); binForm(null); return; }
+  itemForm(null, null);
+};
+
+document.getElementById("bingrid").addEventListener("click", function(e){
+  var el = e.target.closest("[data-bin]");
+  if(el) binDetail(el.getAttribute("data-bin"));
+});
+document.getElementById("itemrows").addEventListener("click", function(e){
+  var el = e.target.closest("[data-edit]");
+  if(el) itemForm(item(el.getAttribute("data-edit")));
+});
+sheet.addEventListener("click", function(e){
+  var el = e.target.closest("[data-edit]");
+  if(el) itemForm(item(el.getAttribute("data-edit")));
+});
+["f-cat","f-bin","f-flag","f-status","f-sort"].forEach(function(id){
+  document.getElementById(id).addEventListener("change", renderItems);
+});
+
+document.getElementById("addcat").onclick = function(){
+  var input = document.getElementById("newcat");
+  var name = input.value.trim();
+  if(!name) return;
+  if(db.categories.some(function(c){ return c.name.toLowerCase()===name.toLowerCase(); })){
+    toast("That category already exists"); return;
+  }
+  db.categories.push({id:uid(), name:name, hue:HUES[db.categories.length % HUES.length]});
+  logIt('Added category "' + name + '"');
+  save(); render(); input.value = ""; toast("Category added");
+};
+document.getElementById("newcat").addEventListener("keydown", function(e){
+  if(e.key==="Enter") document.getElementById("addcat").click();
+});
+document.getElementById("catlist").addEventListener("click", function(e){
+  var ren = e.target.closest("[data-rencat]"), del = e.target.closest("[data-delcat]");
+  if(ren){
+    var c = cat(ren.getAttribute("data-rencat"));
+    var n = prompt("Rename category", c.name);
+    if(n && n.trim()){ logIt('Renamed "'+c.name+'" to "'+n.trim()+'"'); c.name = n.trim(); save(); render(); }
+  }
+  if(del){
+    var c2 = cat(del.getAttribute("data-delcat"));
+    var used = db.items.filter(function(i){ return i.categoryId===c2.id; }).length;
+    if(used){ toast(used + " item" + (used===1?" is":"s are") + " still in that category"); return; }
+    if(!confirm("Remove the category “" + c2.name + "”?")) return;
+    db.categories = db.categories.filter(function(x){ return x.id!==c2.id; });
+    logIt('Removed category "' + c2.name + '"');
+    save(); render();
+  }
+});
+
+document.getElementById("exportjson").onclick = function(){
+  download("manifest-backup-"+stamp()+".json", JSON.stringify(db,null,2), "application/json");
+  toast("Backup downloaded");
+};
+document.getElementById("exportcsv").onclick = function(){
+  var head = ["Item","Qty","Category","Bin","Bin name","Location","Packed","Status","Flags","Notes"];
+  var rows = db.items.slice().sort(function(a,b){
+    var ab = bin(a.binId), bb = bin(b.binId);
+    return String(ab?ab.number:"zz").localeCompare(String(bb?bb.number:"zz"),undefined,{numeric:true})
+      || a.name.localeCompare(b.name);
+  }).map(function(it){
+    var b = bin(it.binId);
+    return [it.name, it.qty||1, catName(it.categoryId), b?b.number:"", b?b.name:"", b?b.location:"",
+      dayOf(it), it.status||"stored", Object.keys(it.flags||{}).filter(function(k){return it.flags[k];}).join(" "), it.notes||""]
+      .map(csvCell).join(",");
+  });
+  download("manifest-"+stamp()+".csv", head.map(csvCell).join(",")+"\n"+rows.join("\n"), "text/csv");
+  toast("Spreadsheet downloaded");
+};
+document.getElementById("importbtn").onclick = function(){ document.getElementById("importfile").click(); };
+document.getElementById("importfile").addEventListener("change", function(e){
+  var f = e.target.files[0]; if(!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try{
+      var d = JSON.parse(r.result);
+      if(!d.categories || !d.items) throw new Error("bad");
+      if(!confirm("Replace what's currently in this browser with the backup file? Export first if you're unsure.")) return;
+      db = d; db.bins = db.bins||[]; db.items = db.items||[]; db.log = db.log||[];
+      logIt("Imported a backup file");
+      save(); render(); toast("Backup restored");
+    }catch(err){ toast("That file isn't a Manifest backup"); }
+  };
+  r.readAsText(f);
+  e.target.value = "";
+});
+document.getElementById("lockbtn").onclick = function(){ lock(); };
+document.getElementById("pwbtn").onclick = function(){
+  var a = prompt("New password for this page:");
+  if(a === null) return;
+  a = a.trim();
+  if(a.length < 3){ toast("Make it at least three characters"); return; }
+  var b = prompt("Type it once more:");
+  if(b === null) return;
+  if(a !== b.trim()){ toast("Those didn't match"); return; }
+  try{ localStorage.setItem(LOCK_KEY, pwHash(a)); }catch(e){}
+  toast("Password changed on this browser");
+};
+
+document.getElementById("wipe").onclick = function(){
+  if(!confirm("Erase every bin, item and category from this browser? This can't be undone.")) return;
+  if(!confirm("Last check — have you exported a backup?")) return;
+  db = blank(); save(); render(); toast("Erased");
+};
+
+document.getElementById("s-save").onclick = function(){
+  var g = function(id){ return document.getElementById(id).value.trim(); };
+  cfg.owner = g("s-owner"); cfg.repo = g("s-repo");
+  cfg.branch = g("s-branch") || "main"; cfg.path = g("s-path") || "inventory.json";
+  cfg.token = document.getElementById("s-token").value.trim();
+  cfg.auto = document.getElementById("s-auto").checked;
+  if(!connected()){ toast("Username, repository, path and token are all needed"); return; }
+  cfg.sha = null; saveCfg();
+  toast("Connected — checking GitHub");
+  pull(false);
+};
+document.getElementById("s-auto").addEventListener("change", function(e){
+  cfg.auto = e.target.checked; saveCfg();
+  if(cfg.auto && pending) schedulePush();
+  else if(pending) setStatus("dirty","Auto-commit is off");
+});
+document.getElementById("s-push").onclick = function(){
+  if(!connected()){ toast("Connect to a repo first"); return; }
+  push(true);
+};
+document.getElementById("s-pull").onclick = function(){ pull(false); };
+document.getElementById("s-history").onclick = function(){
+  if(!connected()){ toast("Connect to a repo first"); return; }
+  window.open("https://github.com/" + cfg.owner + "/" + cfg.repo + "/commits/" +
+    (cfg.branch||"main") + "/" + cfg.path, "_blank", "noopener");
+};
+document.getElementById("s-off").onclick = function(){
+  if(!confirm("Stop syncing to GitHub? The inventory stays on this device, and the file on GitHub is left alone.")) return;
+  cfg = {owner:"", repo:"", branch:"main", path:"inventory.json", token:"", auto:true, sha:null, lastPush:null, lastPull:null};
+  saveCfg(); syncPanel(); pending = false; setStatus("off","");
+  toast("Disconnected");
+};
+document.getElementById("syncpill").onclick = function(){
+  document.querySelector('nav button[data-view="data"]').click();
+};
+
+/* ============ lock ============ */
+var LOCK_KEY = "manifest.lock";
+var DEFAULT_HASH = "4c993d2aa1f3191a";
+
+function pwHash(pw){
+  var s = "manifest.v1:" + String(pw);
+  var h1 = 0x811c9dc5 >>> 0, h2 = 0x1000193 >>> 0;
+  for(var r=0;r<3000;r++){
+    for(var i=0;i<s.length;i++){
+      var c = s.charCodeAt(i);
+      h1 = (h1 ^ c) >>> 0;
+      h1 = Math.imul(h1, 16777619) >>> 0;
+      h2 = (((h2 << 5) - h2 + c + r) >>> 0);
+    }
+    s = h1.toString(16) + h2.toString(16) + pw;
+  }
+  return ("00000000"+h1.toString(16)).slice(-8) + ("00000000"+h2.toString(16)).slice(-8);
+}
+function expectedHash(){
+  try{ return localStorage.getItem(LOCK_KEY) || DEFAULT_HASH; }catch(e){ return DEFAULT_HASH; }
+}
+function unlocked(){
+  try{ return sessionStorage.getItem("manifest.open") === "1"; }catch(e){ return false; }
+}
+function unlock(){
+  try{ sessionStorage.setItem("manifest.open","1"); }catch(e){}
+  document.getElementById("gate").classList.remove("on");
+  document.body.classList.remove("locked");
+}
+function lock(){
+  try{ sessionStorage.removeItem("manifest.open"); }catch(e){}
+  document.body.classList.add("locked");
+  var g = document.getElementById("gate");
+  g.classList.add("on");
+  document.getElementById("gatepw").value = "";
+  document.getElementById("gatemsg").textContent = "";
+  document.getElementById("gatepw").focus();
+}
+function tryUnlock(){
+  var input = document.getElementById("gatepw");
+  var gate = document.getElementById("gate");
+  var msg = document.getElementById("gatemsg");
+  if(pwHash(input.value) === expectedHash()){
+    unlock(); boot();
+  } else {
+    msg.textContent = "That isn't it.";
+    gate.classList.add("wrong");
+    input.select();
+    setTimeout(function(){ gate.classList.remove("wrong"); }, 320);
+  }
+}
+document.getElementById("gatego").onclick = tryUnlock;
+document.getElementById("gatepw").addEventListener("keydown", function(e){
+  if(e.key === "Enter"){ e.preventDefault(); tryUnlock(); }
+});
+
+/* ============ boot ============ */
+var booted = false;
+function boot(){
+  if(booted) return;
+  booted = true;
+  db = load();
+  loadCfg();
+  render();
+  syncPanel();
+  if(connected()){ setStatus("busy","Checking GitHub…"); pull(true); }
+  else setStatus("off","");
+}
+
+if(unlocked()){ unlock(); boot(); }
+else document.getElementById("gatepw").focus();
+})();
+</script>
+</body>
+</html>
