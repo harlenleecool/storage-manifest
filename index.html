@@ -291,7 +291,7 @@ body.locked{overflow:hidden}
     <button class="btn primary" id="gatego">Open</button>
   </div>
   <div id="gatemsg"></div>
-  <div class="eyebrow" style="margin-top:34px">Version 1.4</div>
+  <div class="eyebrow" style="margin-top:34px">Version 1.5</div>
 </div>
 
 <header>
@@ -429,8 +429,8 @@ body.locked{overflow:hidden}
     <div class="toolbar">
       <button class="btn primary" id="exportjson">Export backup (.json)</button>
       <button class="btn" id="exportcsv">Export spreadsheet (.csv)</button>
-      <button class="btn" id="importbtn">Import backup</button>
-      <input type="file" id="importfile" accept=".json,application/json" hidden>
+      <button class="btn" id="importbtn">Import backup or spreadsheet</button>
+      <input type="file" id="importfile" accept=".json,.csv,application/json,text/csv" hidden>
     </div>
     <div class="toolbar">
       <button class="btn" id="lockbtn">Lock the page</button>
@@ -1066,6 +1066,86 @@ function download(name, text, type){
 function stamp(){ return new Date().toISOString().slice(0,10); }
 function csvCell(v){ return '"' + String(v==null?"":v).replace(/"/g,'""') + '"'; }
 
+function parseCSV(text){
+  var rows = [], row = [], cur = "", q = false;
+  text = text.replace(/^\uFEFF/, "");
+  for(var i=0;i<text.length;i++){
+    var ch = text[i];
+    if(q){
+      if(ch === '"'){ if(text[i+1] === '"'){ cur += '"'; i++; } else q = false; }
+      else cur += ch;
+    } else if(ch === '"'){ q = true; }
+    else if(ch === ','){ row.push(cur); cur = ""; }
+    else if(ch === '\r'){ /* skip */ }
+    else if(ch === '\n'){ row.push(cur); rows.push(row); row = []; cur = ""; }
+    else cur += ch;
+  }
+  if(cur !== "" || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(function(r){ return r.some(function(c){ return String(c).trim() !== ""; }); });
+}
+
+function dbFromCSV(text){
+  var rows = parseCSV(text);
+  if(rows.length < 2) throw new Error("That file has no rows in it");
+  var head = rows[0].map(function(h){ return String(h).trim().toLowerCase(); });
+  var col = function(name){ return head.indexOf(name); };
+  if(col("item") < 0) throw new Error("No “Item” column — is this a Manifest spreadsheet?");
+
+  var out = {version:1, categories:db.categories.slice(), bins:[], items:[], log:[], saved:null};
+  var catBy = {}, binBy = {};
+  out.categories.forEach(function(c){ catBy[c.name.toLowerCase()] = c; });
+
+  function cell(r, name){
+    var i = col(name);
+    return i < 0 ? "" : String(r[i]==null ? "" : r[i]).trim();
+  }
+
+  for(var n=1;n<rows.length;n++){
+    var r = rows[n];
+    var name = cell(r,"item");
+    if(!name) continue;
+
+    var cname = cell(r,"category") || "Assorted";
+    var c = catBy[cname.toLowerCase()];
+    if(!c){
+      c = {id:uid(), name:cname, hue:HUES[out.categories.length % HUES.length]};
+      out.categories.push(c); catBy[cname.toLowerCase()] = c;
+    }
+
+    var num = cell(r,"bin"), b = null;
+    if(num){
+      b = binBy[num];
+      if(!b){
+        b = {id:uid(), number:num, name:cell(r,"bin name"), location:cell(r,"location"),
+             fill:0, sealed:false, notes:"", packedAt:cell(r,"packed"),
+             createdAt:new Date().toISOString(), lastCat:c.id};
+        binBy[num] = b; out.bins.push(b);
+      }
+      var p = cell(r,"packed");
+      if(p && (!b.packedAt || p < b.packedAt)) b.packedAt = p;
+    }
+
+    var flags = {};
+    cell(r,"flags").split(/[\s,]+/).forEach(function(f){ if(f && FLAGS[f]) flags[f] = true; });
+
+    var qty = parseInt(cell(r,"qty"), 10);
+    var st = (cell(r,"status") || "stored").toLowerCase();
+
+    out.items.push({
+      id:uid(), name:name, qty:(isNaN(qty) || qty < 1) ? 1 : qty,
+      categoryId:c.id, binId:b ? b.id : null,
+      notes:cell(r,"notes"), flags:flags,
+      status:(st === "removed" ? "removed" : "stored"),
+      packedAt:cell(r,"packed"),
+      createdAt:new Date().toISOString()
+    });
+  }
+
+  if(!out.items.length) throw new Error("No items found in that spreadsheet");
+  out.bins.sort(function(a,b){ return String(a.number).localeCompare(String(b.number),undefined,{numeric:true}); });
+  return out;
+}
+
 /* ============ github sync ============ */
 var SYNC_KEY = "manifest.sync";
 var cfg = {owner:"", repo:"", branch:"main", path:"inventory.json", token:"",
@@ -1084,11 +1164,16 @@ function connected(){ return !!(cfg.owner && cfg.repo && cfg.path && cfg.token);
 function setStatus(kind, msg){
   var labels = {off:"Local only", ok:"Synced", dirty:"Not saved yet", busy:"Working…",
                 err:"Sync problem", conflict:"Two versions"};
+  var cls = kind, label = labels[kind] || kind;
+  if(kind === "off" && db && db.items && db.items.length){
+    cls = "err"; label = "Not backed up";
+    msg = msg || "This browser is the only copy — connect GitHub";
+  }
   ["syncpill","syncpill2"].forEach(function(id){
     var el = document.getElementById(id);
     if(!el) return;
-    el.className = "pill" + (kind==="off" ? "" : " "+kind);
-    el.textContent = labels[kind] || kind;
+    el.className = "pill" + (cls === "off" ? "" : " " + cls);
+    el.textContent = label;
   });
   var m = document.getElementById("syncmsg");
   if(m) m.textContent = msg || "";
@@ -1220,8 +1305,7 @@ async function push(manual){
 
 function schedulePush(){
   pending = true;
-  if(!connected()){ setStatus("off",""); return; }
-  if(!cfg.auto){ setStatus("dirty","Auto-commit is off"); return; }
+  if(!connected()){ setStatus("off",""); return; }  if(!cfg.auto){ setStatus("dirty","Auto-commit is off"); return; }
   setStatus("dirty","Saving in a moment…");
   clearTimeout(pushTimer);
   pushTimer = setTimeout(function(){ push(false); }, 8000);
@@ -1334,17 +1418,35 @@ document.getElementById("importfile").addEventListener("change", function(e){
   var f = e.target.files[0]; if(!f) return;
   var r = new FileReader();
   r.onload = function(){
+    var text = String(r.result), d = null, kind = "";
     try{
-      var d = JSON.parse(r.result);
-      if(!d.categories || !d.items) throw new Error("bad");
-      if(!confirm("Replace what's currently in this browser with the backup file? Export first if you're unsure.")) return;
-      db = d; db.bins = db.bins||[]; db.items = db.items||[]; db.log = db.log||[];
-      logIt("Imported a backup file");
-      save(); render(); toast("Backup restored");
-    }catch(err){ toast("That file isn't a Manifest backup"); }
+      if(/^\s*[\{\[]/.test(text)){
+        d = JSON.parse(text);
+        if(!d || !d.categories || !d.items)
+          throw new Error("This looks like JSON, but not a Manifest backup. If it came from a spreadsheet, import the .csv itself instead.");
+        kind = "backup";
+      } else {
+        d = dbFromCSV(text);
+        kind = "spreadsheet";
+      }
+    }catch(err){
+      toast(err.message || "Couldn't read that file");
+      e.target.value = ""; return;
+    }
+
+    var summary = d.items.length + " items in " + (d.bins||[]).length + " bins";
+    if(!confirm("Read " + summary + " from that " + kind + ".\n\n" +
+        "This replaces everything currently in the app. Continue?")){
+      e.target.value = ""; return;
+    }
+
+    db = d; db.bins = db.bins||[]; db.items = db.items||[]; db.log = db.log||[];
+    logIt("Restored from a " + kind + " — " + summary);
+    save(); render();
+    toast("Restored " + summary);
+    e.target.value = "";
   };
   r.readAsText(f);
-  e.target.value = "";
 });
 document.getElementById("lockbtn").onclick = function(){ lock(); };
 document.getElementById("pwbtn").onclick = function(){
