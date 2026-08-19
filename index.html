@@ -291,7 +291,7 @@ body.locked{overflow:hidden}
     <button class="btn primary" id="gatego">Open</button>
   </div>
   <div id="gatemsg"></div>
-  <div class="eyebrow" style="margin-top:34px">Version 1.5</div>
+  <div class="eyebrow" style="margin-top:34px">Version 1.6</div>
 </div>
 
 <header>
@@ -1217,7 +1217,18 @@ function api(url, opts){
 
 async function remoteGet(){
   var r = await api(fileUrl() + "?ref=" + encodeURIComponent(cfg.branch||"main"));
-  if(r.status === 404) return null;
+  if(r.status === 404){
+    // Ambiguous: the file may simply not exist yet, or the repo/branch may be wrong. Find out which.
+    var rr = await api("https://api.github.com/repos/" + encodeURIComponent(cfg.owner) +
+                       "/" + encodeURIComponent(cfg.repo));
+    if(rr.status === 404)
+      throw new Error("Can't see " + cfg.owner + "/" + cfg.repo + " — check the repository name, and that the token lists that exact repo");
+    if(!rr.ok) throw new Error(ghErr(rr.status));
+    var meta = await rr.json();
+    if(meta.default_branch && cfg.branch && meta.default_branch !== cfg.branch)
+      throw new Error("Repo found, but its branch is “" + meta.default_branch + "”, not “" + cfg.branch + "”");
+    return null;
+  }
   if(!r.ok) throw new Error(ghErr(r.status));
   var j = await r.json();
   if(Array.isArray(j)) throw new Error("That path is a folder, not a file");
@@ -1469,13 +1480,26 @@ document.getElementById("wipe").onclick = function(){
 
 document.getElementById("s-save").onclick = function(){
   var g = function(id){ return document.getElementById(id).value.trim(); };
-  cfg.owner = g("s-owner"); cfg.repo = g("s-repo");
+  var owner = g("s-owner"), repo = g("s-repo");
+
+  // Be forgiving: accept a pasted URL, an owner/repo pair, or a trailing .git
+  var m = repo.match(/github\.com\/([^\/\s]+)\/([^\/\s?#]+)/i);
+  if(m){ owner = owner || m[1]; repo = m[2]; }
+  else if(repo.indexOf("/") > -1){
+    var parts = repo.split("/").filter(Boolean);
+    repo = parts[parts.length-1];
+    if(!owner && parts.length > 1) owner = parts[parts.length-2];
+  }
+  repo = repo.replace(/\.git$/i, "");
+  owner = owner.replace(/^@/, "");
+
+  cfg.owner = owner; cfg.repo = repo;
   cfg.branch = g("s-branch") || "main"; cfg.path = g("s-path") || "inventory.json";
   cfg.token = document.getElementById("s-token").value.trim();
   cfg.auto = document.getElementById("s-auto").checked;
   if(!connected()){ toast("Username, repository, path and token are all needed"); return; }
-  cfg.sha = null; saveCfg();
-  toast("Connected — checking GitHub");
+  cfg.sha = null; saveCfg(); syncPanel();
+  toast("Checking " + cfg.owner + "/" + cfg.repo + "…");
   pull(false);
 };
 document.getElementById("s-auto").addEventListener("change", function(e){
